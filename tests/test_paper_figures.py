@@ -1,6 +1,7 @@
 """The figures of the paper's examples (scripts.paper_figures) are drawn from the stored results."""
 
 import numpy as np
+import pytest
 
 from scripts import paper_figures as pf
 
@@ -34,3 +35,46 @@ def test_cartpole_figures():
     assert data["wall"] == 1.3 and not data["broken_axis"]
     np.testing.assert_allclose([data["snapshot_times"][0], data["snapshot_times"][-1]], data["interval"], atol=1e-4)
     pf.plt.close(fig)
+
+
+def texts_of(fig):
+    return {t.get_text(): np.array(t.get_position()) for t in fig.axes[0].texts}
+
+
+def test_periodic_figure_draws_the_unreached_target_and_one_annotation():
+    fig, data = pf.figure_duffing("NL_SLC_FIN_REA_BOX", 30, np.random.default_rng(0), **pf.PHASE_OPTIONS["ex4_rev.png"])
+    texts = texts_of(fig)
+    assert {"$X_0$", "$X_F^1$", "$X_F^2$"} <= set(texts)  # the target of NL-SLC_UNR_BOX is drawn and named too
+    notes = [t for t in texts if t.startswith("Reachable set in")]
+    assert len(notes) == 1 and notes[0].count("[") == 2  # both passes lie at the same place: one annotation
+    assert len(data["reach_time_bounds"]) == 2 and data["other_benchmark"] == "NL_SLC_FIN_UNR_BOX"
+    assert data["horizon"][1] == pf.ceil2(data["reach_time_bounds"][1][1])
+    pf.plt.close(fig)
+
+
+def test_backward_figure_names_the_sets_as_in_the_paper():
+    bm = pf.load_benchmark("NL_EIG_FIN_BACKWARD_REA_BOX")
+    fig, data = pf.figure_duffing(bm.id, 30, np.random.default_rng(0), **pf.PHASE_OPTIONS["ex5_rev.png"])
+    texts = texts_of(fig)
+    assert any(t.startswith("Backward reachable") for t in texts)
+    # the config states the time-reversed problem: its target set is the paper's X_0, its initial set the paper's X_F
+    x0, xf = bm.target_set.bounds.mean(axis=1), bm.initial_set.bounds.mean(axis=1)
+    assert np.linalg.norm(texts["$X_0$"] - x0) < np.linalg.norm(texts["$X_0$"] - xf)
+    assert np.linalg.norm(texts["$X_F$"] - xf) < np.linalg.norm(texts["$X_F$"] - x0)
+    assert data["horizon"] == [0.0, float(bm.time_horizon[1])]
+    pf.plt.close(fig)
+
+
+@pytest.mark.parametrize("name", ["ex30_rev.png", "ex31_rev.png", "ex4_rev.png", "ex5_rev.png"])
+def test_phase_plane_view_is_centred_on_what_is_drawn(name):
+    fig, data = pf.figure_duffing(pf.FIGURES[name][0], 30, np.random.default_rng(0), **pf.PHASE_OPTIONS.get(name, {}))
+    view, box = np.array(data["view"]), np.array(data["content_box"])
+    lower, upper = box[:, 0] - view[:, 0], view[:, 1] - box[:, 1]  # the margins left and below, right and above
+    assert min(lower.min(), upper.min()) > 0.1  # nothing drawn touches the frame
+    assert np.all(np.abs(lower - upper) < 0.12)  # not centred on the origin: equal margins on opposite sides
+    pf.plt.close(fig)
+
+
+def test_other_benchmark_must_have_empty_bounds():
+    with pytest.raises(ValueError, match="empty reach-time bounds"):
+        pf.figure_duffing("NL_SLC_FIN_REA_BOX", 5, np.random.default_rng(0), other="DUFF_FIN_REA_BOX")
