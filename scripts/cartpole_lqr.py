@@ -1,4 +1,4 @@
-"""Cart-pole model check, LQR design and closed-loop simulation (Example 2 of the paper).
+"""Cart-pole model check, LQR design and closed-loop simulation (Example 4 of the paper).
 
 The cart-pole is the one of Tedrake, "Underactuated Robotics", section "The Cart-Pole System"
 (cart of mass m_c, point mass m_p on a massless rod of length l, horizontal force F on the
@@ -12,7 +12,7 @@ as printed in the paper, are
     omega' = [-F cos(theta) - m_p l omega^2 cos(theta) sin(theta) - (m_c + m_p) g sin(theta)]
              / (l (m_c + m_p sin(theta)^2))
 
-with m_c = 2, m_p = 1, l = 1, g = 9.8065 in Example 2. The origin is the hanging equilibrium.
+with m_c = 2, m_p = 1, l = 1, g = 9.8065 in Example 4. The origin is the hanging equilibrium.
 Without control the pole swings without damping (open-loop eigenvalues +-3.835j) and the cart
 drifts (a double zero); the LQR feedback F = -K x damps the swing and brings the cart back, as a
 crane brings a swinging load to rest. The weights Q = diag(56.5349, 27.434, 1.8689, 77.9197),
@@ -80,7 +80,7 @@ EQUATIONS = [  # Tedrake's cart-pole as printed (theta counter-clockwise, zero h
     "x4",
     "(-F*cos(x3) - m_p*l*x4^2*cos(x3)*sin(x3) - (m_c + m_p)*g*sin(x3))/(l*(m_c + m_p*sin(x3)^2))",
 ]
-X0 = np.array([0.8, 0.3, -np.pi / 4, 0.2])  # the initial state of Example 2
+X0 = np.array([0.8, 0.3, -np.pi / 4, 0.2])  # the initial state of Example 4
 WALLS = {"X_U^1": 1.3, "X_U^2": 3.7}  # walls: the pole tip p + l sin(theta) beyond a wall (on its side) is unsafe
 WALL_BENCHMARKS = {"CP_LQR_FIN_REA_UNSAFE": "X_U^1", "CP_LQR_FIN_UNR_SAFE": "X_U^2"}  # the wall of each unsafe benchmark
 SHELL = (1e-30, 1e-3)  # the target of CP_LQR_FIN_REA_CONVERGE: 1e-30 <= ||x||_inf <= 1e-3 (a box shell)

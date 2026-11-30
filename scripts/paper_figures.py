@@ -3,17 +3,23 @@
     python -m scripts.paper_figures [--out results/figures] [--samples 3000] [--seed 0]
 
 Figures (file names are those used by the paper):
-  ex30_rev.png             Fig. 2(a): Duffing, non-convex sets, reachable set over [0, T] (gray) and
+  ex30_rev.png             Fig. 2: Duffing, non-convex sets, reachable set over [0, T] (gray) and
                            within the KRTB bounds (orange), one simulated trajectory (dashed)
-  ex31_rev.png             Fig. 2(b): the same for the disjoint target
-  ex60_w1000_h400_new.png  Fig. 4(a): cart-pole states and pole position over time, the unsafe sets,
+  ex31_rev.png             Fig. 3: the same for the disjoint target
+  ex4_rev.png              Fig. 5: stable limit cycle, the two reach-time windows within the horizon and the
+                           target that is not reached
+  ex5_rev.png              Fig. 6: saddle point system, backward reachable set of the target set
+  ex60_w1000_h400_new.png  Fig. 7(a): cart-pole states and pole position over time, the unsafe sets,
                            the collision-time bounds (red) and the reach-time bounds (blue)
-  ex62_new.png             Fig. 4(b): cart-pole snapshots within the reach-time horizon, the wall of X_U^2
-  ex61_new.png             Fig. 4(c): cart-pole snapshots within the collision-time bounds, the wall of X_U^1
+  ex62_new.png             Fig. 7(b): cart-pole snapshots within the reach-time horizon, the wall of X_U^2
+  ex61_new.png             Fig. 7(c): cart-pole snapshots within the collision-time bounds, the wall of X_U^1
 Next to each figure a JSON file records the data it was drawn from (bounds, horizon, sample
-counts, the trajectory shown). The phase-plane figures share one axes rectangle, so that they
-are the same size side by side; their labels and annotations are placed automatically where they
-cover none of the drawn content; the trajectory shown starts at the centre of the initial set. The reach-time bounds are read from results/summary/krtb, the
+counts, the trajectory shown; for a phase-plane figure also its view and the box around what is
+drawn). The phase-plane figures share one axes rectangle, so that they are the same size; their
+ranges are centred on what is drawn; their vector field is drawn more sparsely than in the report
+(PAPER_DENSITY), since they stand alone in the paper; their labels and annotations are placed
+automatically where they cover none of the drawn content; the trajectory shown starts at the
+centre of the initial set. The reach-time bounds are read from results/summary/krtb, the
 trajectories are simulated with tools.common.simulate from the benchmark's own vector field.
 """
 
@@ -43,12 +49,22 @@ STYLE = {
     "font": 20, "label": 24, "tick": 14,
 }
 FONT = ["DejaVu Sans"]
-PHASE_FIGSIZE = (6.6, 6.2)  # the phase-plane figures (Fig. 2), saved at 150 dpi
+PHASE_FIGSIZE = (6.6, 6.2)  # the phase-plane figures (Figs. 2, 3, 5 and 6), saved at 150 dpi
 PHASE_AXES = {"left": 0.16, "right": 0.975, "bottom": 0.125, "top": 0.975}  # the same axes rectangle in every figure
 STREAM = {"grid": 60, "linewidth": 0.8, "density": 1.6, "arrowsize": 1.1}  # the vector field behind them
+PAPER_DENSITY = 1.0  # ... and behind the paper's own figures, which stand alone and are read at a larger size
+PHASE_OPTIONS = {  # arguments of figure_duffing for the phase-plane figures other than Figs. 2 and 3; the
+    # ranges are centred on what is drawn, as are the default ranges of figure_duffing for Figs. 2 and 3
+    # the unreachable target of NL-SLC_UNR_BOX is drawn as well
+    "ex4_rev.png": {"xlim": (-1.4, 1.95), "ylim": (-1.65, 1.65), "other": "NL_SLC_FIN_UNR_BOX"},
+    # the backward reachable set over the time horizon of the benchmark
+    "ex5_rev.png": {"xlim": (-1.1, 2.4), "ylim": (-1.4, 2.1), "t_end": 1.3},
+}
 FIGURES = {  # paper file name -> (benchmark, drawing function)
     "ex30_rev.png": ("DUFF_FIN_REA_NONCONVEX_LEVEL_SET", "duffing"),
     "ex31_rev.png": ("DUFF_FIN_REA_DISJOINT_BOX", "duffing"),
+    "ex4_rev.png": ("NL_SLC_FIN_REA_BOX", "duffing"),
+    "ex5_rev.png": ("NL_EIG_FIN_BACKWARD_REA_BOX", "duffing"),
     "ex60_w1000_h400_new.png": ("CP_LQR_FIN_REA_UNSAFE", "cartpole_time"),
     "ex62_new.png": ("CP_LQR_FIN_REA_UNSAFE", "cartpole_reach"),
     "ex61_new.png": ("CP_LQR_FIN_REA_UNSAFE", "cartpole_collision"),
@@ -70,7 +86,7 @@ def fmt(iv, digits=2):
     return "[" + ", ".join(f"{v:g}" if float(v).is_integer() else f"{v:.{digits}f}" for v in iv) + "]"
 
 
-# ----------------------------------------------------------------------------- Duffing (Fig. 2)
+# ----------------------------------------------------------------------------- phase plane (Figs. 2, 3, 5 and 6)
 
 
 def phase_figure():
@@ -79,14 +95,14 @@ def phase_figure():
     return plt.subplots(figsize=PHASE_FIGSIZE)
 
 
-def draw_streamlines(ax, rhs, xlim, ylim):
-    """The vector field as light streamlines behind everything, as in Fig. 2."""
+def draw_streamlines(ax, rhs, xlim, ylim, density=STREAM["density"]):
+    """The vector field as light streamlines behind everything, as in Figs. 2 and 3."""
     gx, gy = np.meshgrid(np.linspace(*xlim, STREAM["grid"]), np.linspace(*ylim, STREAM["grid"]))
     with np.errstate(all="ignore"):
         F = rhs(np.c_[gx.ravel(), gy.ravel()])
     F = np.where(np.isfinite(F), F, 0.0)
     ax.streamplot(gx, gy, F[:, 0].reshape(gx.shape), F[:, 1].reshape(gx.shape), color=STYLE["stream"],
-                  linewidth=STREAM["linewidth"], density=STREAM["density"], arrowsize=STREAM["arrowsize"], zorder=1)
+                  linewidth=STREAM["linewidth"], density=density, arrowsize=STREAM["arrowsize"], zorder=1)
 
 
 def finish_phase_axes(ax, xlim, ylim, xlabel="$x_1$", ylabel="$x_2$"):
@@ -107,6 +123,7 @@ ARROW_CLEARANCE = 0.03  # an arrow passing closer than this to a drawn point cou
 TIP_RADIUS = 0.08  # ... except around its tip, which by design ends on the region it points at
 ARROW_LENGTH = 0.35  # the preferred length of an annotation's arrow (data units)
 SET_LABEL_GAP = 0.05  # between a set and its name
+SAME_PLACE = 0.2  # reachable sets of two intervals whose centres are closer than this share one annotation
 
 
 def text_size(ax, text, fontsize):
@@ -226,6 +243,25 @@ def draw_set(ax, s, color, edge, label=None, where="above", n=400):
         ax.text(cx + 0.12, bottom - 0.03, label, fontsize=STYLE["label"], ha="center", va="top", zorder=8)
 
 
+def extent(s, n=400):
+    """The extent [[x_lo, x_hi], [y_lo, y_hi]] of a set as it is drawn: of a box, else of the zero sub-level set
+    of its inside function within its bounding box."""
+    if isinstance(s, Box):
+        return np.asarray(s.bounds, float)
+    (x0, x1), (y0, y1) = s.bounding_box()
+    gx, gy = np.meshgrid(np.linspace(x0, x1, n), np.linspace(y0, y1, n))
+    P = np.c_[gx.ravel(), gy.ravel()]
+    P = P[s.inside_function(P) <= 0]
+    return np.c_[P.min(axis=0), P.max(axis=0)]
+
+
+def content_box(points, sets):
+    """The box [[x_lo, x_hi], [y_lo, y_hi]] around everything drawn in a phase-plane figure apart from the
+    vector field and the texts: the reachable set, the trajectory and the sets."""
+    E = np.array([np.c_[P.min(axis=0), P.max(axis=0)] for P in points] + [extent(s) for s in sets])
+    return np.c_[E[:, :, 0].min(axis=0), E[:, :, 1].max(axis=0)]
+
+
 def reachable_points(bm, horizon, n_samples, rng, n_points):
     """Trajectory points of sampled initial states: (times, states) stacked over all samples."""
     X0 = np.vstack([bm.initial_set.sample(n_samples - n_samples // 3, rng), bm.initial_set.boundary_sample(n_samples // 3, rng)])
@@ -237,12 +273,28 @@ def reachable_points(bm, horizon, n_samples, rng, n_points):
     return np.concatenate(T), np.vstack(X), len(X0)
 
 
-def figure_duffing(bid, n_samples, rng, xlim=(-1.0, 2.1), ylim=(-1.0, 2.05), t_end=None):
+def figure_duffing(bid, n_samples, rng, xlim=(-1.2, 1.9), ylim=(-0.95, 2.15), t_end=None, other=None,
+                   density=STREAM["density"]):
     """The reachable set of a 2D benchmark within its KRTB reach-time bounds (orange) and outside them (grey),
     with a trajectory through the middle of the initial set, up to t_end (default: the end of the last bound
-    rounded up to 0.01 s). Fig. 2 uses the defaults."""
+    rounded up to 0.01 s). Figs. 2 and 3 use the default ranges. `density` is that of the streamlines.
+
+    The ranges of the paper's figures are centred on what is drawn (content_box), not on the origin: the
+    margins left and right of it are equal, and so are those below and above it. Figs. 2 and 3 share one view,
+    centred on the content of both.
+
+    `other` is a second benchmark with the same system and initial set whose reach-time bounds are empty. Its
+    target set is drawn too, and the two target sets are named X_F^1 (of `bid`) and X_F^2 (of `other`).
+
+    A backward benchmark is drawn as the forward problem of the paper that it restates: its initial set is the
+    paper's target set X_F and its target set the paper's initial set X_0, the trajectories follow -f from X_F and
+    the streamlines show f."""
     bm = load_benchmark(bid)
+    ob = load_benchmark(other) if other else None
+    backward = bm.direction == "backward"
     intervals, _ = bounds_of(bid)
+    if ob is not None and (backward or bounds_of(other)[0]):
+        raise ValueError(f"{other}: needs a forward benchmark and empty reach-time bounds")
     t_end = ceil2(max(hi for _, hi in intervals)) if t_end is None else float(t_end)
     horizon = (0.0, t_end)
     T, X, n0 = reachable_points(bm, horizon, n_samples, rng, n_points=int(300 * t_end))
@@ -252,35 +304,56 @@ def figure_duffing(bid, n_samples, rng, xlim=(-1.0, 2.1), ylim=(-1.0, 2.05), t_e
     x0 = np.asarray(central_point(bm.initial_set, rng), float)  # a trajectory through the middle of the reachable set
     t_w, X_w, _ = simulate(bm.problem_system, x0, horizon, n_points=int(300 * t_end))
 
+    # the sets with their names in the paper and their roles there
+    if backward:
+        sets = [(bm.target_set, "$X_0$", "initial"), (bm.initial_set, "$X_F$", "target")]
+    else:
+        targets = bm.target_set.sets if isinstance(bm.target_set, Union) else [bm.target_set]
+        # several targets are numbered from the top, as in the paper (X_F^0 is reached first)
+        targets = sorted(targets, key=lambda s: -s.bounding_box()[1, 1])
+        names = ["$X_F$"] if len(targets) == 1 else [f"$X_F^{k}$" for k in range(len(targets))]
+        if ob is not None:
+            targets, names = [bm.target_set, ob.target_set], ["$X_F^1$", "$X_F^2$"]
+        sets = [(bm.initial_set, "$X_0$", "initial")] + [(s, name, "target") for s, name in zip(targets, names)]
+
     fig, ax = phase_figure()
     finish_phase_axes(ax, xlim, ylim)  # first: the text placement below measures texts in data units
-    draw_streamlines(ax, bm.problem_system.rhs, xlim, ylim)
+    draw_streamlines(ax, bm.system.rhs, xlim, ylim, density)
     ax.scatter(X[~within, 0], X[~within, 1], s=1.5, color=STYLE["reach"], lw=0, zorder=2, rasterized=True)
     ax.scatter(X[within, 0], X[within, 1], s=1.5, color=STYLE["within"], lw=0, zorder=3, rasterized=True)
     ax.plot(X_w[:, 0], X_w[:, 1], "--", color=STYLE["trajectory"], lw=1.2, zorder=4)
-    draw_set(ax, bm.initial_set, STYLE["initial"], STYLE["initial_edge"])
-    targets = bm.target_set.sets if isinstance(bm.target_set, Union) else [bm.target_set]
-    # several targets are numbered from the top, as in the paper (X_F^0 is reached first)
-    targets = sorted(targets, key=lambda s: -s.bounding_box()[1, 1])
-    for s in targets:
-        draw_set(ax, s, STYLE["target"], STYLE["target_edge"])
+    for s, _, role in sets:
+        draw_set(ax, s, STYLE[role], STYLE[role + "_edge"])
     # texts go where they cover nothing that is drawn: the reachable set, the trajectory, the sets, other texts
     obstacles = [X[::max(1, len(X) // 40000)], X_w]
-    for s in (bm.initial_set, *targets):
+    for s, _, _ in sets:
         obstacles.append(s.sample(300, rng))
-    obstacles.append(label_set(ax, bm.initial_set, "$X_0$", np.vstack(obstacles), rng))
-    for k, s in enumerate(targets):
-        obstacles.append(label_set(ax, s, "$X_F$" if len(targets) == 1 else f"$X_F^{k}$", np.vstack(obstacles), rng))
-    # one annotation per interval, pointing at the orange points of that interval (upper one first)
-    regions = [X[(T >= lo) & (T <= hi)] for lo, hi in intervals]
-    for (lo, hi), R in sorted(zip(intervals, regions), key=lambda z: -z[1][:, 1].mean()):
-        obstacles.append(annotate_region(ax, f"Reachable set in\n{fmt((lo, hi))}", R, np.vstack(obstacles)))
+    for s, name, _ in sets:
+        obstacles.append(label_set(ax, s, name, np.vstack(obstacles), rng))
+    # one annotation per interval, pointing at the orange points of that interval (upper one first); intervals
+    # whose points lie at the same place (the passes of a periodic orbit) share one annotation
+    what = "Backward reachable\nset in " if backward else "Reachable set in\n"
+    groups = []  # [[intervals], points]
+    for iv in intervals:
+        R = X[(T >= iv[0]) & (T <= iv[1])]
+        near = next((g for g in groups if np.linalg.norm(g[1].mean(axis=0) - R.mean(axis=0)) < SAME_PLACE), None)
+        if near is None:
+            groups.append([[iv], R])
+        else:
+            near[0].append(iv)
+            near[1] = np.vstack([near[1], R])
+    for ivs, R in sorted(groups, key=lambda g: -g[1][:, 1].mean()):
+        obstacles.append(annotate_region(ax, what + " and\n".join(fmt(iv) for iv in ivs), R, np.vstack(obstacles)))
     data = {"benchmark": bid, "reach_time_bounds": intervals, "horizon": list(horizon), "num_initial_samples": n0,
+            "view": [list(map(float, xlim)), list(map(float, ylim))],
+            "content_box": content_box([X, X_w], [s for s, _, _ in sets]).round(4).tolist(),
             "trajectory_x0": x0.tolist(), "trajectory": {"t": t_w.round(4).tolist(), "x": X_w.round(5).tolist()}}
+    if ob is not None:
+        data = {**data, "other_benchmark": other, "other_reach_time_bounds": []}
     return fig, data
 
 
-# ----------------------------------------------------------------------------- cart-pole (Fig. 4)
+# ----------------------------------------------------------------------------- cart-pole (Fig. 7)
 
 WALL_BENCHMARKS = {"X_U^1": "CP_LQR_FIN_REA_UNSAFE", "X_U^2": "CP_LQR_FIN_UNR_SAFE"}
 
@@ -470,7 +543,8 @@ def main(argv=None):
         if args.only and name not in args.only:
             continue
         if kind == "duffing":
-            fig, data = figure_duffing(bid, args.samples, np.random.default_rng(args.seed))
+            fig, data = figure_duffing(bid, args.samples, np.random.default_rng(args.seed), density=PAPER_DENSITY,
+                                       **PHASE_OPTIONS.get(name, {}))
         else:
             fig, data = DRAW[kind](bid)
         fig.savefig(out / name, dpi=150, **({"bbox_inches": "tight", "pad_inches": 0.05} if getattr(fig, "tight_bbox", False) else {}))

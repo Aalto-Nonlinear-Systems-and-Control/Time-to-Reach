@@ -27,11 +27,11 @@ The repository holds the following parts of the paper:
 
 | Part                                                                                       | Folder             | In the paper               |
 | ------------------------------------------------------------------------------------------ | ------------------ | -------------------------- |
-| KRTB, the method of the paper: reach-time bounds from the principal Koopman eigenfunctions | `tools/krtb/`      | Examples 1–3, Table II     |
+| KRTB, the method of the paper: reach-time bounds from the principal Koopman eigenfunctions | `tools/krtb/`      | Examples 1–5, Table II     |
 | Runners for the five compared tools: CORA, JuliaReach, dReach, hj_reachability, SOSTOOLS   | `tools/`           | Table II                   |
 | The 16 benchmarks as JSON configs, and the settings of every tool                          | `configs/`         | Table II                   |
 | The results of every tool, and the simulation baseline they are checked against            | `results/summary/` | Tables I and II            |
-| The scripts that write the tables and figures                                              | `scripts/`         | Tables I and II, Figs. 2–4 |
+| The scripts that write the tables and figures                                              | `scripts/`         | Tables I and II, Figs. 2–7 |
 
 ### Environment
 
@@ -78,9 +78,9 @@ Each runner also takes `--benchmark ID` for a single benchmark. A runner writes 
 ### Figures
 
 ```sh
-# Fig. 2 (Duffing) and Fig. 4 (cart-pole) -> results/figures/
+# Figs. 2, 3 (Duffing), 5 (limit cycle), 6 (saddle point) and 7 (cart-pole) -> results/figures/
 python -m scripts.paper_figures
-# Fig. 3, robustness to eigenfunction errors -> results/robustness/
+# Fig. 4, robustness to eigenfunction errors -> results/robustness/
 python -m scripts.robustness
 ```
 
@@ -97,10 +97,10 @@ The 16 benchmarks come from five systems:
 | System                            | Benchmarks  | Dim |
 | --------------------------------- | ----------- | --- |
 | Duffing oscillator (Example 1)    | `DUFF_*`    | 2   |
-| Stable limit cycle                | `NL-SLC_*`  | 2   |
-| Saddle point system               | `NL-EIG_*`  | 2   |
-| Cart-pole (Example 2)             | `CP-LQR_*`  | 4   |
-| Multi-agent consensus (Example 3) | `MAS-CON_*` | 16  |
+| Stable limit cycle (Example 2)    | `NL-SLC_*`  | 2   |
+| Saddle point system (Example 3)   | `NL-EIG_*`  | 2   |
+| Cart-pole (Example 4)             | `CP-LQR_*`  | 4   |
+| Multi-agent consensus (Example 5) | `MAS-CON_*` | 16  |
 
 </div>
 
@@ -135,7 +135,7 @@ How to read the table:
 - **Box shells.** A box shell at the origin is the box ‖x‖∞ ≤ R without the open box ‖x‖∞ < 10⁻³⁰, so it excludes the equilibrium. R is 10⁻³ for the cart-pole and 0.1 for the multi-agent system.
 - **Simulation baseline.** `scripts.check_benchmarks` confirms every expected result by simulation. It also records the simulated in-target times, which are used to judge the reach-time bounds.
 
-**The cart-pole (Example 2):**
+**The cart-pole (Example 4):**
 
 - **Model.** Tedrake's cart-pole. The pole angle is measured counter-clockwise from the hanging vertical; the origin is the hanging equilibrium.
 - **Controller.** The LQR feedback F = −Kx with K = [2.907, 4.877, −3.770, −1.640], designed for the linearisation at the hanging equilibrium with Q = diag(56.5349, 27.434, 1.8689, 77.9197) and R = 6.6884.
