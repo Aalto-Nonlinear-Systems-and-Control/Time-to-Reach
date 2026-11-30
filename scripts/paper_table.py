@@ -40,17 +40,17 @@ SYSTEMS = [
         ("DUFF_FIN_REA_DISJOINT_BOX", "DUFF_REA_DSJT_BOX"),
         ("DUFF_FIN_UNR_BOX", "DUFF_UNR_BOX"),
         ("DUFF_FIN_UNR_BALL", "DUFF_UNR_CVX_LS")]),
-    ("Stable \\\\limit cycle", 2, [
+    ("Limit cycle\\\\(Example 2)", 2, [
         ("NL_SLC_FIN_REA_BOX", "NL-SLC_REA_BOX"),
         ("NL_SLC_FIN_UNR_BOX", "NL-SLC_UNR_BOX")]),
-    ("Saddle point\\\\system", 2, [
+    ("Saddle point\\\\(Example 3)", 2, [
         ("NL_EIG_FIN_BACKWARD_REA_BOX", "NL-EIG_BWD_REA_BOX"),
         ("NL_EIG_FIN_BACKWARD_UNR_BOX", "NL-EIG_BWD_UNR_BOX")]),
-    ("Cartpole\\\\(Example 2)", 4, [
+    ("Cartpole\\\\(Example 4)", 4, [
         ("CP_LQR_FIN_REA_CONVERGE", "CP-LQR_REA_CVG"),
         ("CP_LQR_FIN_REA_UNSAFE", "CP-LQR_REA_USF"),
         ("CP_LQR_FIN_UNR_SAFE", "CP-LQR_UNR_SAF")]),
-    ("Multi-agent\\\\consensus\\\\(Example 3)", 16, [
+    ("Multi-agent\\\\consensus\\\\(Example 5)", 16, [
         ("MAS_CON_FIN_REA_BOX", "MAS-CON_REA_BOX"),
         ("MAS_CON_FIN_UNR_SAFE_0", "MAS-CON_UNR_SAF_0"),
         ("MAS_CON_FIN_UNR_SAFE_1", "MAS-CON_UNR_SAF_1")]),
