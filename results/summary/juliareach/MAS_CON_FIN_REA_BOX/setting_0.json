@@ -6,17 +6,17 @@
   "verdict": "reachable_proven",
   "expected_result": "reachable",
   "agrees_with_expected": true,
-  "detail": "43 flowpipe segments lie inside the target",
+  "detail": "22 flowpipe segments lie inside the target",
   "time_horizon": [0.0, 7.0],
   "horizon_covered": true,
   "reach_time_bounds": [
-    [5.684037650943238, 7.0]
+    [6.181485289629238, 7.0]
   ],
   "runtime_s": {
-    "total": 163.58282587499707,
-    "compile_warmup": 110.728162875,
-    "solve": 46.033386375,
-    "check": 1.33810425
+    "total": 158.54301795899937,
+    "compile_warmup": 108.926085792,
+    "solve": 41.671281292,
+    "check": 1.332353042
   },
   "params": {
     "julia": "1.13.1",
@@ -36,10 +36,10 @@
     }
   },
   "provenance": {
-    "git_commit": "e7b400355531d201bb3910d87c86cb082ffc2171",
+    "git_commit": "65eb00d2aa77f691a671b001b2a2a02b1cfa8f26",
     "git_dirty": true,
-    "timestamp": "2026-11-06T17:13:39+00:00",
-    "platform": "macOS-27.2-arm64-arm-64bit",
+    "timestamp": "2026-12-04T19:44:56+00:00",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
     "machine": "arm64",
     "versions": {
       "python": "3.12.15"
@@ -48,8 +48,8 @@
   "extra": {
     "horizon_covered": true,
     "flowpipe_end_time": 7.0,
-    "num_segments": 519,
-    "num_possible": 15,
-    "num_inside": 43
+    "num_segments": 503,
+    "num_possible": 12,
+    "num_inside": 22
   }
 }

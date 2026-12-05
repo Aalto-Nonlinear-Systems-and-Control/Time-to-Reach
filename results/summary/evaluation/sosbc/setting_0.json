@@ -80,7 +80,7 @@
       "expected_result": "reachable",
       "simulation": "reachable_witness",
       "verdict_check": "no claim",
-      "runtime_s": 0.13983195900800638
+      "runtime_s": 0.17274350000025152
     },
     {
       "benchmark": "MAS_CON_FIN_UNR_SAFE_0",
@@ -88,7 +88,7 @@
       "expected_result": "unreachable",
       "simulation": "unreachable_estimated",
       "verdict_check": "no claim",
-      "runtime_s": 0.07695491699269041
+      "runtime_s": 0.07693791599922406
     },
     {
       "benchmark": "MAS_CON_FIN_UNR_SAFE_1",
@@ -96,7 +96,7 @@
       "expected_result": "unreachable",
       "simulation": "unreachable_estimated",
       "verdict_check": "no claim",
-      "runtime_s": 0.07478404199355282
+      "runtime_s": 0.07246374999976979
     },
     {
       "benchmark": "NL_EIG_FIN_BACKWARD_REA_BOX",

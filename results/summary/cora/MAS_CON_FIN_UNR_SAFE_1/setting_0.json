@@ -11,10 +11,10 @@
   "horizon_covered": true,
   "reach_time_bounds": [],
   "runtime_s": {
-    "total": 57.95704087498598,
-    "warmup": 1.4390582916666668,
-    "reach": 37.980855958333336,
-    "check": 14.201771
+    "total": 57.575930750000225,
+    "warmup": 1.9332684583333333,
+    "reach": 37.498062,
+    "check": 14.016512125
   },
   "params": {
     "matlab_release": "R2025a",
@@ -30,10 +30,10 @@
     }
   },
   "provenance": {
-    "git_commit": "e7b400355531d201bb3910d87c86cb082ffc2171",
+    "git_commit": "65eb00d2aa77f691a671b001b2a2a02b1cfa8f26",
     "git_dirty": true,
-    "timestamp": "2026-11-06T17:09:50+00:00",
-    "platform": "macOS-27.2-arm64-arm-64bit",
+    "timestamp": "2026-12-04T19:42:17+00:00",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
     "machine": "arm64",
     "versions": {
       "python": "3.12.15"

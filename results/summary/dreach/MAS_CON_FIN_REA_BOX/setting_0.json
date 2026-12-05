@@ -11,7 +11,7 @@
   "horizon_covered": false,
   "reach_time_bounds": null,
   "runtime_s": {
-    "total": 1800.2431152909994,
+    "total": 1800.2731538749995,
     "dreach": null,
     "container_overhead": null
   },
@@ -25,10 +25,10 @@
     "emulated": true
   },
   "provenance": {
-    "git_commit": "f343df849dabd991bb9795c662d80ecb86e3c855",
+    "git_commit": "65eb00d2aa77f691a671b001b2a2a02b1cfa8f26",
     "git_dirty": true,
-    "timestamp": "2026-10-25T13:34:08+00:00",
-    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "timestamp": "2026-12-04T20:20:15+00:00",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
     "machine": "arm64",
     "versions": {
       "python": "3.12.15",
