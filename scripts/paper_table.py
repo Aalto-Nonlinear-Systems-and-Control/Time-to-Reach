@@ -1,13 +1,20 @@
-"""Write the paper's tables (arXiv:2411.05554) from results/summary.
+"""Write the paper's tables (arXiv:2411.05554 and the TCST manuscript) from results/summary.
 
     python -m scripts.paper_table [--columns krtb:setting_0 cora:setting_0 ...] [--out-dir results/summary]
 
-Writes <out-dir>/paper_table.tex, the comparison table (label tab:benchmark), and
-<out-dir>/paper_table_mas.tex, the initial sets and principal eigenvalues of the
-multi-agent example (label tab: multi-agent initial sets), with the layout,
-row order, benchmark names and abbreviations of the arXiv version. Both need the
-paper's preamble (booktabs, multirow, adjustbox, threeparttable, colortbl, the
-M column type and \\gc).
+Writes, in <out-dir>:
+- paper_table.tex, the comparison table (label tab:benchmark), and paper_table_mas.tex, the initial
+  sets and principal eigenvalues of the multi-agent example (label tab: multi-agent initial sets),
+  with the layout, row order, benchmark names and abbreviations of the arXiv version;
+- paper_table_tcst.tex and paper_table_mas_tcst.tex, the same tables in the layout of the TCST
+  manuscript (IEEEtran): booktabs rules without vertical rules, the table size of the template,
+  the caption above the table, a row with the system and its dimension above each group of
+  benchmarks; the multi-agent table without the eigenvalues;
+- paper_mas_eigenvalues_tcst.tex, the tabular of the principal eigenvalues of the multi-agent
+  example that stands next to its communication graph in the TCST manuscript, with a column k
+  numbering them (a complex pair counts twice).
+All need the paper's preamble (booktabs, multirow, threeparttable, colortbl, url, the M column type
+and \\gc); the arXiv layout also adjustbox.
 
 Cell labels: Rea / PRea (several reach-time windows for one target) / Unr /
 Inc (KRTB bounds meet the horizon but no simulated witness) / Ukn (possible
@@ -27,7 +34,9 @@ from pathlib import Path
 from scripts.aggregate import CORE_TIME
 from scripts.evaluate_results import evaluate
 from tools.common import jsonio, load_benchmark, paths
+from tools.common.settings import configured_benchmarks, load_settings
 
+REPOSITORY = "https://github.com/Aalto-Nonlinear-Systems-and-Control/Time-to-Reach"
 DEFAULT_COLUMNS = ["krtb:setting_0", "cora:setting_0", "juliareach:setting_0", "dreach:setting_0",
                    "hj:setting_0", "sosbc:setting_0"]
 # (system label, dimension, [(benchmark ID, name in the paper)]) in the paper's order. No space after
@@ -78,6 +87,19 @@ ABBREVIATIONS = [
     "For more details regarding the benchmark specifications, please follow the shared link for the code. "
     "\\protect\\footnotemark",
 ]
+# TCST layout: the abbreviations of the labels that occur in the table, in this order; the limits in the
+# settings of the tools follow OOM and T/O
+VERDICT_ABBREVIATIONS = [("Rea", "Reachable"), ("PRea", "Periodically reachable"), ("Unr", "Unreachable"),
+                         ("Ukn", "Unknown"), ("Inc", "Inconclusive")]
+OTHER_ABBREVIATIONS = [("N/A", "Not applicable"), ("S/E", "Set explosion"), ("OOM", "Out of memory"),
+                       ("T/O", "Time out"), ("Err", "Error"), ("$\\times$", "Unsound result"), ("--", "Not run"),
+                       ("$\\delta$-Rea", "$\\delta$-sat")]
+# the column widths fitted to the entries at the table size of IEEEtran (8 pt); the benchmark IDs left-aligned
+TCST_COLUMNS = (">{\\raggedright\\arraybackslash}m{12.6em}M{4.5em}M{4.95em}M{5em}M{4.9em}M{6.7em}M{6.5em}"
+                "M{5.35em}")
+TOOL_HEADER = ("\\textbf{Principal eigenpairs} & \\textbf{Reach-time bounds} & \\textbf{CORA} \\cite{althoff2016cora}"
+               " & \\textbf{JuliaReach} \\cite{bogomolov2019juliareach} & \\textbf{dReach} \\cite{kong2015dreach}"
+               " & \\textbf{hj\\_reachability} & \\textbf{SOSTOOLS} \\cite{papachristodoulou2013sostools} \\\\")
 
 
 def _tex(name):
@@ -146,10 +168,10 @@ def build_rows(columns):
     return out
 
 
-def cell_text(cell, notes):
+def cell_text(cell, notes, analytical="\\scriptsize Analytical"):
     """Default LaTeX for a cell; `notes` maps reason -> footnote letter."""
     if cell["label"] == "Analytical":
-        text = "\\scriptsize Analytical"
+        text = analytical
     elif cell["label"] == "":
         text = _time(cell["time"])
     elif cell["label"] in NO_TIME or cell["time"] is None:
@@ -188,10 +210,7 @@ def render(rows, decorate=None):
         "{\\textbf{Ours}} & \\multicolumn{2}{c|}{\\textbf{Set-Propagation}} & \\textbf{Counterexample Searching}"
         " & \\textbf{Hamilton-Jacobi PDE} & \\textbf{Barrier Certificate \\cite{prajna2004safety}} \\\\",
         "            \\cmidrule{4-10}",
-        "            & & & \\textbf{Principal eigenpairs} & \\textbf{Reach-time bounds} & \\textbf{CORA}"
-        " \\cite{althoff2016cora} & \\textbf{JuliaReach} \\cite{bogomolov2019juliareach} & \\textbf{dReach}"
-        " \\cite{kong2015dreach} & \\textbf{hj\\_reachability} & \\textbf{SOSTOOLS}"
-        " \\cite{papachristodoulou2013sostools} \\\\",
+        "            & & & " + TOOL_HEADER,
         "            \\midrule",
     ]
     index = 0
@@ -228,26 +247,136 @@ def render(rows, decorate=None):
     return "\n".join(lines) + "\n"
 
 
+def limits(columns):
+    """{"timeout_s": {...}, "memory_limit_gb": {...}}: the values in the settings of the columns' tools."""
+    out = {"timeout_s": set(), "memory_limit_gb": set()}
+    for tool, setting in columns:
+        for bid in configured_benchmarks(tool, setting):
+            cfg = load_settings(tool, setting, bid)
+            for key, values in out.items():
+                if key in cfg:
+                    values.add(cfg[key])
+    return out
+
+
+def _abbreviations(pairs, labels, extra):
+    return "; ".join(f"{a} --- {b}{extra.get(a, '')}" for a, b in pairs if a in labels) + "."
+
+
+def render_tcst(rows, columns, decorate=None):
+    """Table II of the TCST manuscript: the table* environment, the caption above the table (IEEEtran puts it
+    there); decorate as in render."""
+    reasons = [c["reason"] for _, _, rs in rows for _, _, cells in rs for c in cells if c["reason"]]
+    labels = {c["label"] for _, _, rs in rows for _, _, cells in rs for c in cells}
+    lim = limits(columns)
+    extra = {}
+    if len(lim["memory_limit_gb"]) == 1:
+        extra["OOM"] = f" ({next(iter(lim['memory_limit_gb'])):g} GB)"
+    if len(lim["timeout_s"]) == 1:
+        extra["T/O"] = f" ({next(iter(lim['timeout_s'])):g} s)"
+    items = [(r, r) for r in dict.fromkeys(reasons)]  # (key, text) in the order of the notes
+    for key, pairs in (("abbr", VERDICT_ABBREVIATIONS), ("abbr2", OTHER_ABBREVIATIONS)):
+        if any(a in labels for a, _ in pairs):
+            items.append((key, _abbreviations(pairs, labels, extra)))
+    items.append(("link", f"For detailed specifications, please refer to the code repository: \\url{{{REPOSITORY}}}."))
+    letter = {key: chr(ord("a") + i) for i, (key, _) in enumerate(items)}
+    lines = [
+        "% Generated by `python -m scripts.paper_table` from results/summary; do not edit by hand.",
+        "\\begin{table*}[!htbp]",
+        "    \\centering",
+        "    \\caption{Comparative evaluation of reachability analysis methodologies on benchmarks.}",
+        "    \\label{tab:benchmark}",
+        "    \\footnotesize",
+        "    \\begin{threeparttable}",
+        "        \\def\\arraystretch{1.4}",
+        f"        \\begin{{tabular}}{{{TCST_COLUMNS}}}",
+        "            \\toprule",
+        f"            \\multirow{{3}}{{*}}[-4ex]{{\\textbf{{Benchmark ID}}\\tnote{{{letter['link']}}}}} &"
+        " \\multicolumn{7}{c}{\\textbf{Verification Result and Computation Time (s)}} \\\\",
+        "            \\cmidrule(l){2-8}",
+        "            & \\multicolumn{2}{c}{\\textbf{Ours}} & \\multicolumn{2}{c}{\\textbf{Set-Propagation}} &"
+        " \\textbf{Counter\\-example Searching} & \\textbf{Hamilton-Jacobi PDE} & \\textbf{Barrier Certificate"
+        " \\cite{prajna2004safety}} \\\\",
+        "            \\cmidrule(lr){2-3} \\cmidrule(lr){4-5} \\cmidrule(lr){6-6} \\cmidrule(lr){7-7}"
+        " \\cmidrule(l){8-8}",
+        "            & " + TOOL_HEADER,
+    ]
+    index = 0
+    for system, dim, benchmarks in rows:
+        lines.append("            \\midrule")
+        lines.append(f"            \\multicolumn{{8}}{{l}}{{\\textit{{{system.replace(chr(92) * 2, ' ')}}}, "
+                     f"Dim.~{dim}}} \\\\")
+        for bid, name, cells in benchmarks:
+            index += 1
+            gc = "\\gc " if index % 2 else ""
+            texts = []
+            for j, c in enumerate(cells):
+                default = cell_text(c, letter, analytical="Analytical")
+                texts.append(decorate(bid, j, c, default) if decorate else default)
+            lines.append("            " + " & ".join(gc + t for t in ["\\hspace{1em}" + _tex(name)] + texts) + " \\\\")
+    lines += [
+        "            \\bottomrule",
+        "        \\end{tabular}",
+        "        \\begin{tablenotes}",
+    ]
+    lines += [f"        \\item[{letter[key]}] {text}" for key, text in items]
+    lines += [
+        "        \\end{tablenotes}",
+        "    \\end{threeparttable}",
+        "\\end{table*}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def _eig(lam):
     re, im = lam
     return f"{re:.3f} \\pm {abs(im):.3f}j" if abs(im) > 1e-9 else f"{re:.3f}"
 
 
+def _mas_initial_sets():
+    """[((x lower, x upper), (y lower, y upper))] per agent of the multi-agent example."""
+    bounds = load_benchmark("MAS_CON_FIN_REA_BOX").raw["initial_sets"][0]["bounds"]
+    return [(bounds[2 * a], bounds[2 * a + 1]) for a in range(len(bounds) // 2)]
+
+
+def principal_eigenvalues(setting="setting_0"):
+    """The principal eigenvalues of the multi-agent example as (real, imaginary): one per real eigenvalue and per
+    complex pair (the one with a positive imaginary part), the real ones slowest first, then the pairs (the order
+    of the eigensolver depends on the order of the state variables)."""
+    record = jsonio.read_json(paths.SUMMARY_DIR / "krtb" / "MAS_CON_FIN_REA_BOX" / f"{setting}.json")
+    return sorted((lam for lam in record["extra"]["eigenvalues"] if lam[1] >= -1e-9),
+                  key=lambda lam: (abs(lam[1]) > 1e-9, -lam[0], lam[1]))
+
+
+def eigenvalue_rows(lams, per_row=2):
+    """[(indices, entries)]: `per_row` eigenvalues to a row; a complex pair is one entry with two indices."""
+    rows, k = [], 0
+    for i in range(0, len(lams), per_row):
+        indices, entries = [], []
+        for lam in lams[i:i + per_row]:
+            n = 2 if abs(lam[1]) > 1e-9 else 1
+            indices += list(range(k + 1, k + n + 1))
+            k += n
+            entries.append(_eig(lam))
+        rows.append((indices, entries))
+    return rows
+
+
+def numbered_eigenvalues(lams):
+    """[(k, real, imaginary)] numbered as in eigenvalue_rows: a complex pair as two eigenvalues, the one with the
+    positive imaginary part first."""
+    out = []
+    for re, im in lams:
+        out.append((len(out) + 1, re, im))
+        if abs(im) > 1e-9:
+            out.append((len(out) + 1, re, -im))
+    return out
+
+
 def render_mas(setting="setting_0"):
     """Initial sets and principal eigenvalues of the multi-agent example."""
-    bm = load_benchmark("MAS_CON_FIN_REA_BOX")
-    bounds = bm.raw["initial_sets"][0]["bounds"]
-    record = jsonio.read_json(paths.SUMMARY_DIR / "krtb" / "MAS_CON_FIN_REA_BOX" / f"{setting}.json")
-    lams = record["extra"]["eigenvalues"]
-    # a complex pair is one entry
-    entries, k = [], 0
-    while k < len(lams):
-        if abs(lams[k][1]) > 1e-9:
-            entries.append(f"${_eig(lams[k])}$")
-            k += 2
-        else:
-            entries.append(f"${lams[k][0]:.3f}$")
-            k += 1
+    sets = _mas_initial_sets()
+    entries = [f"${_eig(lam)}$" for lam in principal_eigenvalues(setting)]
     rows = [entries[i:i + 2] for i in range(0, len(entries), 2)]
     lines = [
         "% Generated by `python -m scripts.paper_table` from results/summary; do not edit by hand.",
@@ -260,8 +389,7 @@ def render_mas(setting="setting_0"):
         "            \\toprule \\multirow{2}{*}{Agent} & \\multicolumn{2}{c|}{$X_{0}^{i}$} \\\\",
         "            \\cmidrule{2-3} & $x_{i}(0)\\in$ & $y_{i}(0) \\in$ \\\\",
     ]
-    for a in range(len(bounds) // 2):
-        (x0, x1), (y0, y1) = bounds[2 * a], bounds[2 * a + 1]
+    for a, ((x0, x1), (y0, y1)) in enumerate(sets):
         gray = "\\rowcolor[gray]{.90} " if a % 2 == 0 else ""
         rule = "\\midrule " if a == 0 else ""
         lines.append(f"            {rule}{gray}${a + 1}$ & $[{x0:.3f}, {x1:.3f}]$ & $[{y0:.3f}, {y1:.3f}]$ \\\\")
@@ -285,6 +413,53 @@ def render_mas(setting="setting_0"):
     return "\n".join(lines) + "\n"
 
 
+def render_mas_tcst():
+    """Initial sets of the multi-agent example in the TCST layout (the eigenvalues stand next to the graph)."""
+    lines = [
+        "% Generated by `python -m scripts.paper_table` from results/summary; do not edit by hand.",
+        "\\begin{table}[!htp]",
+        "    \\centering",
+        "    \\caption{Initial sets of the multi-agent consensus system.}",
+        "    \\label{tab: multi-agent initial sets}",
+        "    \\footnotesize\\def\\arraystretch{1.2}",
+        "    \\begin{tabular}{M{2.5em}M{7.6em}M{7.6em}}",
+        "        \\toprule",
+        "        \\multirow{2}{*}{Agent} & \\multicolumn{2}{c}{$X_{0}^{i}$} \\\\",
+        "        \\cmidrule(l){2-3}",
+        "        & $x_{i}(0)\\in$ & $y_{i}(0) \\in$ \\\\",
+        "        \\midrule",
+    ]
+    for a, ((x0, x1), (y0, y1)) in enumerate(_mas_initial_sets()):
+        gray = "\\rowcolor[gray]{.90} " if a % 2 == 0 else ""
+        lines.append(f"        {gray}${a + 1}$ & $[{x0:.3f}, {x1:.3f}]$ & $[{y0:.3f}, {y1:.3f}]$ \\\\")
+    lines += [
+        "        \\bottomrule",
+        "    \\end{tabular}",
+        "\\end{table}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def render_mas_eigenvalues_tcst(setting="setting_0"):
+    """The tabular of the principal eigenvalues of the multi-agent example, numbered by k."""
+    lines = [
+        "% Generated by `python -m scripts.paper_table` from results/summary; do not edit by hand.",
+        "% The principal eigenvalues of the multi-agent example, next to its communication graph in the TCST",
+        "% manuscript; k numbers them, a complex pair counting twice.",
+        "\\begin{tabular}{cc}",
+        "    \\toprule",
+        "    $k$ & $\\lambda_{k}$ \\\\",
+        "    \\midrule",
+    ]
+    for indices, entries in eigenvalue_rows(principal_eigenvalues(setting)):
+        lines.append(f"    ${', '.join(map(str, indices))}$ & ${', '.join(entries)}$ \\\\")
+    lines += [
+        "    \\bottomrule",
+        "\\end{tabular}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--columns", nargs="+", default=DEFAULT_COLUMNS,
@@ -296,9 +471,17 @@ def main(argv=None):
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "paper_table.tex").write_text(render(build_rows(columns)))
-    (out / "paper_table_mas.tex").write_text(render_mas(krtb_setting))
-    print(f"wrote {out / 'paper_table.tex'} and {out / 'paper_table_mas.tex'}")
+    rows = build_rows(columns)
+    files = {
+        "paper_table.tex": render(rows),
+        "paper_table_mas.tex": render_mas(krtb_setting),
+        "paper_table_tcst.tex": render_tcst(rows, columns),
+        "paper_table_mas_tcst.tex": render_mas_tcst(),
+        "paper_mas_eigenvalues_tcst.tex": render_mas_eigenvalues_tcst(krtb_setting),
+    }
+    for name, text in files.items():
+        (out / name).write_text(text)
+    print("wrote", ", ".join(str(out / name) for name in files))
     return 0
 
 

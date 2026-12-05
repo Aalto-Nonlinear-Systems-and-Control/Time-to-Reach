@@ -1,4 +1,7 @@
-from scripts.paper_table import SYSTEMS, build_rows, krtb_cells, main, tool_cell
+import re
+
+from scripts.paper_table import (SYSTEMS, build_rows, eigenvalue_rows, krtb_cells, main, numbered_eigenvalues,
+                                 tool_cell)
 from tools.common import list_benchmarks, load_benchmark
 from tools.common.support import box_to_box_reason
 
@@ -49,8 +52,37 @@ def test_krtb_labels_from_results():
     assert rows["DUFF_FIN_UNR_BOX"][1]["label"] == "Inc"
 
 
-def test_writes_both_tables(tmp_path):
+def test_writes_the_tables(tmp_path):
     assert main(["--out-dir", str(tmp_path)]) == 0
     tex = (tmp_path / "paper_table.tex").read_text()
     assert "\\label{tab:benchmark}" in tex and tex.count("DUFF\\_") == 6
     assert "\\label{tab: multi-agent initial sets}" in (tmp_path / "paper_table_mas.tex").read_text()
+    assert {p.name for p in tmp_path.iterdir()} == {"paper_table.tex", "paper_table_mas.tex", "paper_table_tcst.tex",
+                                                    "paper_table_mas_tcst.tex", "paper_mas_eigenvalues_tcst.tex"}
+
+
+def test_tcst_layout(tmp_path):
+    main(["--out-dir", str(tmp_path)])
+    tex = (tmp_path / "paper_table_tcst.tex").read_text()
+    assert "|" not in re.search(r"\\begin\{tabular\}\{(.*)\}\n", tex)[1]  # no vertical rules
+    assert tex.index("\\caption") < tex.index("\\begin{threeparttable}")  # IEEEtran: the caption above the table
+    assert tex.count("\\multicolumn{8}{l}{\\textit{") == len(SYSTEMS)  # a row above each group
+    assert tex.count("\\hspace{1em}") == sum(len(b) for _, _, b in SYSTEMS)
+    assert "\\scriptsize" not in tex and "adjustbox" not in tex
+    # the limits come from the settings of the tools; the link is a \url, not a footnote mark
+    assert "Out of memory (8 GB)" in tex and "Time out (1800 s)" in tex and "\\url{" in tex
+    assert "Not run" not in tex and "Unsound" not in tex  # only the labels that occur are explained
+    mas = (tmp_path / "paper_table_mas_tcst.tex").read_text()
+    assert mas.count("\\rowcolor") == 4 and mas.count("\\\\\n") == 2 + 8 and "igenvalue" not in mas
+    eig = [line for line in (tmp_path / "paper_mas_eigenvalues_tcst.tex").read_text().splitlines()
+           if line.strip().startswith("$") and "lambda" not in line]
+    assert eig[0].strip().startswith("$1, 2$") and eig[-1].strip().startswith("$15, 16$ & $-0.627 \\pm")
+    assert len(eig) == 8  # 16 eigenvalues of the 16-dimensional system, two to a row
+
+
+def test_eigenvalue_rows_count_a_complex_pair_twice():
+    lams = [(-1.0, 0.0), (-2.0, 0.0), (-4.0, 0.0), (-3.0, 1.0), (-5.0, 0.0)]
+    rows = eigenvalue_rows(lams)
+    assert rows == [([1, 2], ["-1.000", "-2.000"]), ([3, 4, 5], ["-4.000", "-3.000 \\pm 1.000j"]), ([6], ["-5.000"])]
+    assert numbered_eigenvalues(lams) == [(1, -1.0, 0.0), (2, -2.0, 0.0), (3, -4.0, 0.0), (4, -3.0, 1.0),
+                                          (5, -3.0, -1.0), (6, -5.0, 0.0)]
