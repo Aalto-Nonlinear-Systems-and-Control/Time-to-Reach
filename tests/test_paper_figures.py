@@ -78,3 +78,37 @@ def test_phase_plane_view_is_centred_on_what_is_drawn(name):
 def test_other_benchmark_must_have_empty_bounds():
     with pytest.raises(ValueError, match="empty reach-time bounds"):
         pf.figure_duffing("NL_SLC_FIN_REA_BOX", 5, np.random.default_rng(0), other="DUFF_FIN_REA_BOX")
+
+
+def test_multiagent_figure_draws_every_agent_and_the_unsafe_sets():
+    fig, data = pf.figure_multiagent("MAS_CON_FIN_REA_BOX", 10, np.random.default_rng(0))
+    texts = set(texts_of(fig))
+    assert {f"$X_0^{{{k}}}$" for k in range(1, 9)} | {"$X_U^1$", "$X_U^2$"} <= texts  # one name per agent and set
+    assert any(a.get_text() == "$X_F$" for a in fig.axes[0].texts)
+    view, box = np.array(data["view"]), np.array(data["content_box"])
+    assert np.allclose(view[:, 1] - view[:, 0], view[0, 1] - view[0, 0])  # the same span on both axes
+    assert np.all(box[:, 0] > view[:, 0]) and np.all(box[:, 1] < view[:, 1])  # nothing drawn touches the frame
+    assert len(data["planes"]) == 8 and data["horizon"] == [0.0, 7.0]
+    assert len(fig.axes[0].images) == 1  # the map behind
+    pf.plt.close(fig)
+
+
+def test_communication_graph_is_read_from_the_benchmark():
+    fig, data = pf.figure_mas_graph("MAS_CON_FIN_REA_BOX")
+    assert sorted(t.get_text() for t in fig.axes[0].texts) == [str(k) for k in range(1, 9)]  # agents 1..8
+    edges = {tuple(e) for e in data["edges"]}
+    assert len(edges) == 16 and {(1, 2), (1, 3), (1, 4), (1, 6), (7, 8)} <= edges
+    assert all(a < b for a, b in edges)
+    # the principal eigenvalues listed next to the graph: 16 for the 16-dimensional system, numbered by k
+    eig = data["principal_eigenvalues"]
+    assert list(eig) == [str(k) for k in range(1, 17)] and all(re < 0 for re, _ in eig.values())
+    assert eig["15"][1] == -eig["16"][1] > 0  # the complex pair, numbered 15 and 16
+    pf.plt.close(fig)
+
+
+def test_communication_graph_rejects_coupled_coordinates():
+    class Bm:  # agent 1 at (x1, x2), agent 2 at (x3, x4); the first coordinate of 1 coupled with the second of 2
+        class system:
+            equations = ["sin(x1 - x4)", "sin(x2 - x4)", "sin(x3 - x1)", "sin(x4 - x2)"]
+    with pytest.raises(ValueError, match="couples"):
+        pf.communication_graph(Bm, [(0, 1), (2, 3)])
