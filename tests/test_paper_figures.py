@@ -52,6 +52,37 @@ def test_periodic_figure_draws_the_unreached_target_and_one_annotation():
     pf.plt.close(fig)
 
 
+def label_boxes(fig, names):
+    """The boxes [[x_lo, x_hi], [y_lo, y_hi]] of the texts `names` in data units."""
+    ax = fig.axes[0]
+    renderer, inv = fig.canvas.get_renderer(), ax.transData.inverted()
+    out = {}
+    for t in ax.texts:
+        if t.get_text() in names:
+            bb = t.get_window_extent(renderer=renderer)
+            (x0, y0), (x1, y1) = inv.transform([(bb.x0, bb.y0), (bb.x1, bb.y1)])
+            out[t.get_text()] = [[x0, x1], [y0, y1]]
+    return out
+
+
+def test_set_names_stand_next_to_their_own_sets():
+    # Fig. 6: the names of the initial set and of the reached target stood far from their sets and close to each
+    # other; each name now stands next to its set and clearly nearer to it than to any other set
+    fig, _ = pf.figure_duffing("NL_SLC_FIN_REA_BOX", 30, np.random.default_rng(0), **pf.PHASE_OPTIONS["ex4_rev.png"])
+    bm, ob = pf.load_benchmark("NL_SLC_FIN_REA_BOX"), pf.load_benchmark("NL_SLC_FIN_UNR_BOX")
+    sets = {"$X_0$": bm.initial_set, "$X_F^1$": bm.target_set, "$X_F^2$": ob.target_set}
+    boxes = label_boxes(fig, sets)
+    assert set(boxes) == set(sets)
+    for name, box in boxes.items():
+        d = {other: pf.box_distance(box, pf.extent(s)) for other, s in sets.items()}
+        assert d[name] < 0.1
+        assert all(d[name] + pf.AMBIGUITY_MARGIN <= d[o] for o in d if o != name)
+        assert all(pf.box_distance(box, b) >= pf.NAME_SPACING for o, b in boxes.items() if o != name)
+    # X_0 beside its set, not diagonally off a corner (0.071 before, 0.113 between the names of X_0 and X_F^1)
+    assert pf.box_distance(boxes["$X_0$"], pf.extent(sets["$X_0$"])) == pytest.approx(pf.SET_LABEL_GAP, abs=1e-3)
+    pf.plt.close(fig)
+
+
 def test_backward_figure_names_the_sets_as_in_the_paper():
     bm = pf.load_benchmark("NL_EIG_FIN_BACKWARD_REA_BOX")
     fig, data = pf.figure_duffing(bm.id, 30, np.random.default_rng(0), **pf.PHASE_OPTIONS["ex5_rev.png"])

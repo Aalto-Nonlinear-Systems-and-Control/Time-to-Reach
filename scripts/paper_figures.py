@@ -24,7 +24,8 @@ counts, the trajectory shown; for a phase-plane figure also its view and the box
 drawn). The phase-plane figures share one axes rectangle, so that they are the same size; their
 ranges are centred on what is drawn; their vector field is drawn more sparsely than in the report
 (PAPER_DENSITY), since they stand alone in the paper; their labels and annotations are placed
-automatically where they cover none of the drawn content; the trajectory shown starts at the
+automatically where they cover none of the drawn content, the name of each set beside that set,
+clearly nearer to it than to any other set and apart from the other names; the trajectory shown starts at the
 centre of the initial set. The reach-time bounds are read from results/summary/krtb, the
 trajectories are simulated with tools.common.simulate from the benchmark's own vector field.
 """
@@ -138,6 +139,8 @@ ARROW_CLEARANCE = 0.03  # an arrow passing closer than this to a drawn point cou
 TIP_RADIUS = 0.08  # ... except around its tip, which by design ends on the region it points at
 ARROW_LENGTH = 0.35  # the preferred length of an annotation's arrow (data units)
 SET_LABEL_GAP = 0.05  # between a set and its name
+AMBIGUITY_MARGIN = 0.15  # a set's name is at least this much nearer to its own set than to any other set
+NAME_SPACING = 0.2  # ... and at least this far from the names of the other sets
 SAME_PLACE = 0.2  # reachable sets of two intervals whose centres are closer than this share one annotation
 
 
@@ -166,20 +169,38 @@ def points_near_segment(P, a, b, clearance, tip_radius=0.0):
     return int(np.sum(near & (np.linalg.norm(P - b, axis=1) >= tip_radius)))
 
 
+def inside_axes(ax, x, y, w, h):
+    """Whether the w x h text box at (x, y) lies inside the axes, LABEL_GAP clear of the frame."""
+    (x_lo, x_hi), (y_lo, y_hi) = ax.get_xlim(), ax.get_ylim()
+    g = LABEL_GAP
+    return x >= x_lo + g and y >= y_lo + g and x + w <= x_hi - g and y + h <= y_hi - g
+
+
+def covered_points(obstacles, x, y, w, h):
+    """How many obstacle points the w x h text box at (x, y) covers, with LABEL_GAP around it."""
+    g = LABEL_GAP
+    return int(np.sum((obstacles[:, 0] >= x - g) & (obstacles[:, 0] <= x + w + g)
+                      & (obstacles[:, 1] >= y - g) & (obstacles[:, 1] <= y + h + g)))
+
+
+def box_distance(a, b):
+    """The distance between two boxes [[x_lo, x_hi], [y_lo, y_hi]], 0 where they overlap."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    gap = np.maximum(0.0, np.maximum(a[:, 0] - b[:, 1], b[:, 0] - a[:, 1]))
+    return float(np.hypot(*gap))
+
+
 def clear_spot(ax, w, h, candidates, obstacles, anchor=None, region=None):
     """The lower-left corner (x, y) of the w x h text box, chosen among the candidates: inside the axes,
     covering the fewest obstacle points and, among equals, nearest to `anchor`.
 
     With `region` (points of what the text describes), the text gets an arrow to the region's point nearest
     to it, and the obstacle points that the arrow would cross count as covered too. Returns (x, y, tip)."""
-    (x_lo, x_hi), (y_lo, y_hi) = ax.get_xlim(), ax.get_ylim()
     best = None
     for x, y in candidates:
-        if x < x_lo + LABEL_GAP or y < y_lo + LABEL_GAP or x + w > x_hi - LABEL_GAP or y + h > y_hi - LABEL_GAP:
+        if not inside_axes(ax, x, y, w, h):
             continue
-        g = LABEL_GAP
-        covered = int(np.sum((obstacles[:, 0] >= x - g) & (obstacles[:, 0] <= x + w + g)
-                             & (obstacles[:, 1] >= y - g) & (obstacles[:, 1] <= y + h + g)))
+        covered = covered_points(obstacles, x, y, w, h)
         c = np.array([x + w / 2, y + h / 2])
         tip = None
         if region is not None:
@@ -197,21 +218,40 @@ def clear_spot(ax, w, h, candidates, obstacles, anchor=None, region=None):
     return best[1]
 
 
-def label_set(ax, s, text, obstacles, rng):
-    """Write the name of a set next to it, where it covers the least; returns the points of the text box."""
-    if isinstance(s, Box):
-        (x0, x1), (y0, y1) = s.bounds
-    else:  # the extent of the set itself, not of its declared bounding box
-        P = s.sample(2000, rng)
-        (x0, y0), (x1, y1) = P.min(axis=0), P.max(axis=0)
+def label_set(ax, s, text, obstacles, others=(), names=()):
+    """Write the name of a set next to it; returns the points of the text box and the box.
+
+    The name stands SET_LABEL_GAP from the set's extent: beside one of its sides, centred on any point of that
+    side, or at a corner. Of these places it takes the one that covers the fewest drawn points; among equals,
+    one that is AMBIGUITY_MARGIN nearer to its own set than to any of `others` (the extents of the other sets
+    drawn) and NAME_SPACING away from the `names` already written (their boxes), so that it cannot be read as
+    the name of another set; then the one nearest to the set, at a side rather than a corner. Points inside
+    the set's extent do not count as covered: the name never goes there."""
+    own = extent(s)
+    (x0, x1), (y0, y1) = own
+    obstacles = obstacles[~((obstacles[:, 0] >= x0) & (obstacles[:, 0] <= x1)
+                            & (obstacles[:, 1] >= y0) & (obstacles[:, 1] <= y1))]
     w, h = text_size(ax, text, STYLE["label"])
     g = SET_LABEL_GAP
-    cx, cy = (x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2
-    candidates = [(cx, y1 + g), (cx, y0 - g - h), (x1 + g, cy), (x0 - g - w, cy),  # above, below, right, left
-                  (x1 + g, y1 + g), (x0 - g - w, y1 + g), (x1 + g, y0 - g - h), (x0 - g - w, y0 - g - h)]  # corners
-    x, y, _ = clear_spot(ax, w, h, candidates, obstacles, anchor=((x0 + x1) / 2, (y0 + y1) / 2))
+    xs, ys = np.linspace(x0, x1, 5) - w / 2, np.linspace(y0, y1, 5) - h / 2  # centred on points of a side
+    candidates = ([(x, y1 + g) for x in xs] + [(x, y0 - g - h) for x in xs]  # above, below
+                  + [(x1 + g, y) for y in ys] + [(x0 - g - w, y) for y in ys]  # right, left
+                  + [(x1 + g, y1 + g), (x0 - g - w, y1 + g), (x1 + g, y0 - g - h), (x0 - g - w, y0 - g - h)])
+    best = None
+    for x, y in candidates:
+        if not inside_axes(ax, x, y, w, h):
+            continue
+        box = [[x, x + w], [y, y + h]]
+        d_own = box_distance(box, own)
+        ambiguous = (any(box_distance(box, o) < d_own + AMBIGUITY_MARGIN for o in others)
+                     or any(box_distance(box, n) < NAME_SPACING for n in names))
+        off_centre = float(np.hypot(x + w / 2 - (x0 + x1) / 2, y + h / 2 - (y0 + y1) / 2))
+        key = (covered_points(obstacles, x, y, w, h), ambiguous, round(d_own, 3), off_centre)
+        if best is None or key < best[0]:
+            best = (key, (x, y))
+    x, y = best[1]
     ax.text(x, y, text, fontsize=STYLE["label"], ha="left", va="bottom", zorder=8)
-    return box_points(x, y, w, h)
+    return box_points(x, y, w, h), [[x, x + w], [y, y + h]]
 
 
 def annotate_region(ax, text, region, obstacles, step=0.1, fontsize=STYLE["font"]):
@@ -343,8 +383,11 @@ def figure_duffing(bid, n_samples, rng, xlim=(-1.2, 1.9), ylim=(-0.95, 2.15), t_
     obstacles = [X[::max(1, len(X) // 40000)], X_w]
     for s, _, _ in sets:
         obstacles.append(s.sample(300, rng))
-    for s, name, _ in sets:
-        obstacles.append(label_set(ax, s, name, np.vstack(obstacles), rng))
+    extents, names = [extent(s) for s, _, _ in sets], []
+    for k, (s, name, _) in enumerate(sets):
+        points, name_box = label_set(ax, s, name, np.vstack(obstacles), extents[:k] + extents[k + 1:], names)
+        obstacles.append(points)
+        names.append(name_box)
     # one annotation per interval, pointing at the orange points of that interval (upper one first); intervals
     # whose points lie at the same place (the passes of a periodic orbit) share one annotation
     what = "Backward reachable\nset in " if backward else "Reachable set in\n"
@@ -411,11 +454,11 @@ def figure_multiagent(bid, n_samples, rng):
               for b in projections(load_benchmark(other).target_set, planes)]
     sets = initial + [target] + [b for _, b in unsafe]
     box = content_box([P] + W, sets)
-    extent = MAS_MAP["extent"]
-    xlim, ylim = extent[:2], extent[2:]
+    view = MAS_MAP["extent"]
+    xlim, ylim = view[:2], view[2:]
 
     fig, ax = phase_figure()
-    ax.imshow(plt.imread(MAS_MAP["image"]), extent=extent, alpha=MAS_MAP["alpha"], aspect="auto", zorder=0)
+    ax.imshow(plt.imread(MAS_MAP["image"]), extent=view, alpha=MAS_MAP["alpha"], aspect="auto", zorder=0)
     finish_phase_axes(ax, xlim, ylim, xlabel="$x_i$", ylabel="$y_i$")
     ax.scatter(P[:, 0], P[:, 1], s=1.5, color=STYLE["reach"], lw=0, zorder=2, rasterized=True)
     for w in W:
@@ -427,10 +470,13 @@ def figure_multiagent(bid, n_samples, rng):
     draw_set(ax, target, STYLE["target"], STYLE["target_edge"])
     # names next to the sets where they cover the least; the small target, where all the agents meet, gets an arrow
     obstacles = [P[::max(1, len(P) // 60000)]] + W + [b.sample(300, rng) for b in sets]
-    for k, b in enumerate(initial, start=1):
-        obstacles.append(label_set(ax, b, f"$X_0^{{{k}}}$", np.vstack(obstacles), rng))
-    for name, b in unsafe:
-        obstacles.append(label_set(ax, b, name, np.vstack(obstacles), rng))
+    named = [(b, f"$X_0^{{{k}}}$") for k, b in enumerate(initial, start=1)] + [(b, name) for name, b in unsafe]
+    names = []
+    for b, name in named:
+        points, name_box = label_set(ax, b, name, np.vstack(obstacles), [extent(o) for o in sets if o is not b],
+                                     names)
+        obstacles.append(points)
+        names.append(name_box)
     annotate_region(ax, "$X_F$", target.sample(200, rng), np.vstack(obstacles), fontsize=STYLE["label"])
     data = {"benchmark": bid, "unsafe_benchmarks": list(UNSAFE_BENCHMARKS.values()),
             "reach_time_bounds": bounds_of(bid)[0], "horizon": list(horizon), "num_initial_samples": n0,
