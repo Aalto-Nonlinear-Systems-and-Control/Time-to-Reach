@@ -9,9 +9,9 @@
 | DUFF_FIN_REA_NONCONVEX_LEVEL_SET | reachable | REA witness (eigenpairs 4.78 s + bounds 0.0083 s + witness 0.00695 s) | REA est. (16.2 s) | n/a | n/a | n/a | REA possible (1.59e+03 s) |
 | DUFF_FIN_UNR_BALL | unreachable | unknown (eigenpairs 4.84 s + bounds 0.00867 s + witness 0.226 s) | UNR est. (22 s) | n/a | n/a | UNR proven (1.24 s) | UNR proven (1.73e+03 s) |
 | DUFF_FIN_UNR_BOX | unreachable | unknown (eigenpairs 4.87 s + bounds 0.00858 s + witness 0.347 s) | UNR est. (65 s) | REA possible (1.4 s) | REA possible (9.97 s) | UNR proven (1.33 s) | timeout (1.8e+03 s) |
-| MAS_CON_FIN_REA_BOX | reachable | REA witness (eigenpairs 56.9 s + bounds 0.0123 s + witness 0.0291 s) | out of memory | REA proven (47.4 s) | REA proven (52.2 s) | n/a | timeout (1.8e+03 s) |
-| MAS_CON_FIN_UNR_SAFE_0 | unreachable | UNR est. (eigenpairs 60.4 s + bounds 0.0108 s + witness 6.25e-07 s) | out of memory | UNR proven (43.8 s) | UNR proven (51.8 s) | n/a | UNR proven (8.21 s) |
-| MAS_CON_FIN_UNR_SAFE_1 | unreachable | UNR est. (eigenpairs 60.4 s + bounds 0.00848 s + witness 4.16e-07 s) | out of memory | UNR proven (43.3 s) | UNR proven (52.2 s) | n/a | UNR proven (8.41 s) |
+| MAS_CON_FIN_REA_BOX | reachable | REA witness (eigenpairs 56 s + bounds 0.0372 s + witness 0.0268 s) | out of memory | REA proven (43 s) | REA proven (50.6 s) | n/a | timeout (1.8e+03 s) |
+| MAS_CON_FIN_UNR_SAFE_0 | unreachable | UNR est. (eigenpairs 56.1 s + bounds 0.00824 s + witness 7.5e-07 s) | out of memory | UNR proven (42.6 s) | UNR proven (50.2 s) | n/a | UNR proven (7.09 s) |
+| MAS_CON_FIN_UNR_SAFE_1 | unreachable | UNR est. (eigenpairs 55 s + bounds 0.00665 s + witness 2.08e-06 s) | out of memory | UNR proven (41.9 s) | UNR proven (51.5 s) | n/a | UNR proven (7.11 s) |
 | NL_EIG_FIN_BACKWARD_REA_BOX | reachable | REA witness (eigenpairs 0.00585 s + bounds 0.00636 s + witness 0.234 s) | REA est. (6.95 s) | n/a | n/a | n/a | timeout (1.8e+03 s) |
 | NL_EIG_FIN_BACKWARD_UNR_BOX | unreachable | UNR est. (eigenpairs 0.00438 s + bounds 0.0065 s + witness 7.5e-07 s) | UNR est. (7.87 s) | n/a | n/a | n/a | timeout (1.8e+03 s) |
 | NL_SLC_FIN_REA_BOX | reachable | REA witness (eigenpairs 0.0149 s + bounds 0.00898 s + witness 0.00655 s) | REA est. (269 s) | REA possible (2.51 s) | set explosion (3.15 s) | n/a | timeout (1.8e+03 s) |
@@ -29,4 +29,4 @@
 Times are each tool's core computation in seconds: everything needed for the verdict, excluding
 JIT compilation, MATLAB start-up, CORA derivative generation and container start-up. KRTB's is
 split into the principal eigenpairs (eigenvalues and eigenfunction values on the samples), the
-reach-time bounds and the witness simulation. Measured on: macOS-27.0.1-arm64-arm-64bit; macOS-27.2-arm64-arm-64bit.
+reach-time bounds and the witness simulation. Measured on: macOS-27.0.1-arm64-arm-64bit; macOS-27.2-arm64-arm-64bit; macOS-27.2.1-arm64-arm-64bit.

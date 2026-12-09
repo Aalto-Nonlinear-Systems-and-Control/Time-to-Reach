@@ -6,12 +6,12 @@
   "verdict": "unreachable_estimated",
   "expected_result": "unreachable",
   "agrees_with_expected": true,
-  "detail": "no sampled trajectory reaches the target; closest approach 4.029 (euclidean_distance)",
+  "detail": "no sampled trajectory reaches the target; closest approach 4.004 (euclidean_distance)",
   "time_horizon": [0.0, 7.0],
   "horizon_covered": true,
   "reach_time_bounds": null,
   "runtime_s": {
-    "total": 12.830881957954261
+    "total": 12.035266750000119
   },
   "params": {
     "direction": "forward",
@@ -21,10 +21,10 @@
     "event_detection": true
   },
   "provenance": {
-    "git_commit": "48463789a2a4ca92a8193c740238cac0cd898527",
-    "git_dirty": false,
-    "timestamp": "2026-10-15T09:06:34+00:00",
-    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "git_commit": "65eb00d2aa77f691a671b001b2a2a02b1cfa8f26",
+    "git_dirty": true,
+    "timestamp": "2026-12-04T19:36:16+00:00",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
     "machine": "arm64",
     "versions": {
       "python": "3.12.15",
@@ -43,7 +43,7 @@
     "num_hitting": 0,
     "num_trajectories": 2000,
     "closest_approach": {
-      "value": 4.028642620017535,
+      "value": 4.00406290208968,
       "kind": "euclidean_distance",
       "x0": [2.4731913707082063, -1.1490744350367523, -1.6278286456367548, 1.9247049899193402, 2.112858276407419, -1.414024707727446, -0.20051416646380082, 1.1499841172393128, 1.6503990546651914, -1.5862847191849492, 0.8994237408392921, 1.6308749479622522, 0.3052300479754596, -1.598585860465674, -2.329311219548324, -1.0276867935653469],
       "time": 7.0

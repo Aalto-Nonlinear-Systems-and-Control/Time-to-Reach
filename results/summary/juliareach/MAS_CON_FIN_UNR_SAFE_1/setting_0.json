@@ -6,15 +6,15 @@
   "verdict": "unreachable_proven",
   "expected_result": "unreachable",
   "agrees_with_expected": true,
-  "detail": "all 519 flowpipe segments are disjoint from the target",
+  "detail": "all 503 flowpipe segments are disjoint from the target",
   "time_horizon": [0.0, 7.0],
   "horizon_covered": true,
   "reach_time_bounds": [],
   "runtime_s": {
-    "total": 157.07408220900106,
-    "compile_warmup": 108.249912166,
-    "solve": 42.007202375,
-    "check": 1.314836334
+    "total": 158.08518999999978,
+    "compile_warmup": 110.572924958,
+    "solve": 40.60549325,
+    "check": 1.29589575
   },
   "params": {
     "julia": "1.13.1",
@@ -34,10 +34,10 @@
     }
   },
   "provenance": {
-    "git_commit": "e7b400355531d201bb3910d87c86cb082ffc2171",
+    "git_commit": "65eb00d2aa77f691a671b001b2a2a02b1cfa8f26",
     "git_dirty": true,
-    "timestamp": "2026-11-06T17:18:54+00:00",
-    "platform": "macOS-27.2-arm64-arm-64bit",
+    "timestamp": "2026-12-04T19:50:12+00:00",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
     "machine": "arm64",
     "versions": {
       "python": "3.12.15"
@@ -46,7 +46,7 @@
   "extra": {
     "horizon_covered": true,
     "flowpipe_end_time": 7.0,
-    "num_segments": 519,
+    "num_segments": 503,
     "num_possible": 0,
     "num_inside": 0
   }

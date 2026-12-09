@@ -25,13 +25,13 @@ This repository holds the code, the benchmarks and the results of the paper _Tim
 
 The repository holds the following parts of the paper:
 
-| Part                                                                                       | Folder             | In the paper               |
-| ------------------------------------------------------------------------------------------ | ------------------ | -------------------------- |
-| KRTB, the method of the paper: reach-time bounds from the principal Koopman eigenfunctions | `tools/krtb/`      | Examples 1–5, Table II     |
-| Runners for the five compared tools: CORA, JuliaReach, dReach, hj_reachability, SOSTOOLS   | `tools/`           | Table II                   |
-| The 16 benchmarks as JSON configs, and the settings of every tool                          | `configs/`         | Table II                   |
-| The results of every tool, and the simulation baseline they are checked against            | `results/summary/` | Tables I and II            |
-| The scripts that write the tables and figures                                              | `scripts/`         | Tables I and II, Figs. 2–7 |
+| Part                                                                                       | Folder             | In the paper                        |
+| ------------------------------------------------------------------------------------------ | ------------------ | ----------------------------------- |
+| KRTB, the method of the paper: reach-time bounds from the principal Koopman eigenfunctions | `tools/krtb/`      | Examples 1–5, Table II              |
+| Runners for the five compared tools: CORA, JuliaReach, dReach, hj_reachability, SOSTOOLS   | `tools/`           | Table II                            |
+| The 16 benchmarks as JSON configs, and the settings of every tool                          | `configs/`         | Tables I and II                     |
+| The results of every tool, and the simulation baseline they are checked against            | `results/summary/` | Table II, the eigenvalues in Fig. 9 |
+| The scripts that write the tables and figures                                              | `scripts/`         | Tables I and II, Figs. 2–4 and 6–10 |
 
 ### Environment
 
@@ -65,7 +65,9 @@ python -m tools.krtb.run --all
 python -m tools.cora.run --all
 # check every result against the simulation baseline
 python -m scripts.evaluate_results
-# Table II (paper_table.tex) and Table I (paper_table_mas.tex)
+# Tables I and II and the eigenvalues of Fig. 9 (paper_table_tcst.tex, paper_table_mas_tcst.tex,
+# paper_mas_eigenvalues_tcst.tex), and the two tables in the layout of the arXiv version (paper_table.tex,
+# paper_table_mas.tex)
 python -m scripts.paper_table
 # every verdict with its timing breakdown (table.md, .csv, .tex)
 python -m scripts.aggregate
@@ -78,10 +80,12 @@ Each runner also takes `--benchmark ID` for a single benchmark. A runner writes 
 ### Figures
 
 ```sh
-# Figs. 2, 3 (Duffing), 5 (limit cycle), 6 (saddle point) and 7 (cart-pole) -> results/figures/
+# Figs. 2, 3 (Duffing), 6 (limit cycle), 7 (saddle point), 8 (cart-pole), 9 and 10 (multi-agent) -> results/figures/
 python -m scripts.paper_figures
 # Fig. 4, robustness to eigenfunction errors -> results/robustness/
 python -m scripts.robustness
+# Fig. 4 again from the stored record, without running the study
+python -m scripts.robustness --redraw
 ```
 
 The figures are drawn from the stored KRTB results and from freshly simulated trajectories. Next to every figure is a JSON file with the data it was drawn from.
@@ -150,6 +154,11 @@ python -m scripts.cartpole_lqr
 python -m scripts.cartpole_lqr --write-configs
 ```
 
+**The multi-agent system (Example 5):**
+
+- **State.** x = (x1, …, x16) holds the planar positions of the 8 agents in turn: agent k is at (x(2k−1), x(2k)), as q = [x_1, y_1, …, x_8, y_8] in the paper.
+- **Dynamics.** Each coordinate follows the consensus protocol on the communication graph of Fig. 9 and is coupled only with the same coordinate of the neighbouring agents.
+
 ## Results
 
 Table II of the paper, generated from `results/summary/` by `python -m scripts.paper_table`. REA or UNR in a benchmark's name gives its expected result.
@@ -178,9 +187,9 @@ Times are in seconds. They count each tool's core computation: everything needed
 | CP-LQR_REA_CVG     | 6.82            | Rea (0.02)  | Rea (14.71) | Rea (14.85) |
 | CP-LQR_REA_USF     | 55.91           | Rea (0.01)  | N/A         | N/A         |
 | CP-LQR_UNR_SAF     | 54.49           | Unr (0.01)  | N/A         | N/A         |
-| MAS-CON_REA_BOX    | 56.93           | Rea (0.01)  | Rea (52.18) | Rea (47.37) |
-| MAS-CON_UNR_SAF_0  | 60.40           | Unr (0.01)  | Unr (51.76) | Unr (43.81) |
-| MAS-CON_UNR_SAF_1  | 60.45           | Unr (0.01)  | Unr (52.18) | Unr (43.32) |
+| MAS-CON_REA_BOX    | 55.96           | Rea (0.04)  | Rea (50.59) | Rea (43.00) |
+| MAS-CON_UNR_SAF_0  | 56.12           | Unr (0.01)  | Unr (50.18) | Unr (42.63) |
+| MAS-CON_UNR_SAF_1  | 55.04           | Unr (0.01)  | Unr (51.51) | Unr (41.90) |
 
 </div>
 
@@ -204,8 +213,8 @@ Times are in seconds. They count each tool's core computation: everything needed
 | CP-LQR_REA_USF     | δ-Rea (2.95)    | OOM          | N/A        |
 | CP-LQR_UNR_SAF     | Unr (0.55)      | OOM          | N/A        |
 | MAS-CON_REA_BOX    | T/O             | OOM          | N/A        |
-| MAS-CON_UNR_SAF_0  | Unr (8.21)      | OOM          | N/A        |
-| MAS-CON_UNR_SAF_1  | Unr (8.41)      | OOM          | N/A        |
+| MAS-CON_UNR_SAF_0  | Unr (7.09)      | OOM          | N/A        |
+| MAS-CON_UNR_SAF_1  | Unr (7.11)      | OOM          | N/A        |
 
 </div>
 

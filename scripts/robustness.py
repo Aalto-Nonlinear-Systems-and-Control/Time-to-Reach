@@ -4,6 +4,7 @@ its figure, the distribution of the reach-time bounds with inaccurate eigenfunct
 
     python -m scripts.robustness [--eps 0.01 0.001] [--trials 3000] [--seed 0] [--benchmark ID]
                                  [--samples 1000] [--setting setting_0] [--no-write]
+    python -m scripts.robustness --redraw [--benchmark ID]   (the figure again, from the stored record)
 
 This experiment is separate from the benchmark comparison: it is not run by the tool
 runners, and its output goes to results/robustness/, not to results/summary/.
@@ -187,22 +188,28 @@ def matches_stored(benchmark_id, setting, exact, tol=1e-9):
     return bool(stored is not None and np.allclose(stored, exact, atol=tol, rtol=0))
 
 
+# Font sizes (points of the saved figure). The paper prints the figure at the column width, 0.35 of its size:
+# tick labels 7 pt, titles 8 pt, axis titles 8.4 pt.
+FONT = {"tick": 20, "title": 23, "axis": 24}
+
+
 def figure(record, bins=50):
     """Histograms of the two ends of the magnitude interval, one row per noise level."""
     levels = record["levels"]
-    fig, axes = plt.subplots(len(levels), 2, figsize=(10, 2.5 * len(levels)), squeeze=False)
+    fig, axes = plt.subplots(len(levels), 2, figsize=(10, 2.8 * len(levels)), squeeze=False)
     for row, level in zip(axes, levels):
         for ax, key, name, exact in zip(row, ("lower_bounds", "upper_bounds"), ("Lower", "Upper"), record["error_free"]):
             values = np.asarray(level[key], dtype=float)
             ax.hist(values[~np.isnan(values)], bins=bins, color="#7fb0ea")
             ax.axvline(exact, color="#e8443a", linestyle="--", linewidth=1.5)
-            ax.set_title(rf"{name} Bound ($\varepsilon={level['eps']:g}$)", fontsize=20)
+            ax.set_title(rf"{name} Bound ($\varepsilon={level['eps']:g}$)", fontsize=FONT["title"])
             ax.grid(True, linestyle=":", linewidth=0.5, alpha=0.6)
-            ax.xaxis.set_major_locator(MaxNLocator(nbins=5))  # few ticks, so that the labels do not overlap
-            ax.tick_params(labelsize=12)
-        row[0].set_ylabel("Frequency", fontsize=20)
+            ax.xaxis.set_major_locator(MaxNLocator(nbins=4))  # few ticks, so that the labels do not overlap
+            ax.yaxis.set_major_locator(MaxNLocator(nbins=3))
+            ax.tick_params(labelsize=FONT["tick"])
+        row[0].set_ylabel("Frequency", fontsize=FONT["axis"])
     for ax in axes[-1]:
-        ax.set_xlabel("Time", fontsize=20)
+        ax.set_xlabel("Time", fontsize=FONT["axis"])
     fig.tight_layout()
     return fig
 
@@ -218,7 +225,18 @@ def main(argv=None):
     parser.add_argument("--trials", type=int, default=3000, help="trials per noise level")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--no-write", action="store_true")
+    parser.add_argument("--redraw", action="store_true",
+                        help="only draw the figure again, from the stored record of the benchmark (no trials are run)")
     args = parser.parse_args(argv)
+
+    name = FIGURE_NAMES.get(args.benchmark, f"bound_noise_{args.benchmark}")
+    if args.redraw:
+        fig = figure(jsonio.read_json(OUT_DIR / f"{args.benchmark}.json"))
+        fig.savefig(OUT_DIR / f"{name}.png", dpi=300)
+        fig.savefig(OUT_DIR / f"{name}.pdf")
+        plt.close(fig)
+        print(f"wrote {OUT_DIR / name}.png and .pdf")
+        return 0
 
     record = experiment(args.benchmark, args.setting, args.samples or None, args.eps, args.trials, args.seed)
     print(f"{args.benchmark}: {record['num_samples']} samples, of which {record['num_added_extremal_points']} are "
@@ -232,7 +250,6 @@ def main(argv=None):
               f"margin {level['margin']:.4f}, within it: {level.get('fraction_within_margin', float('nan')):.1%}")
     if not args.no_write:
         out = jsonio.write_json(OUT_DIR / f"{args.benchmark}.json", record)
-        name = FIGURE_NAMES.get(args.benchmark, f"bound_noise_{args.benchmark}")
         fig = figure(record)
         fig.savefig(OUT_DIR / f"{name}.png", dpi=300)
         fig.savefig(OUT_DIR / f"{name}.pdf")
